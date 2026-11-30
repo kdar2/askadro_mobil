@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'device/device_identity.dart';
@@ -17,6 +18,17 @@ final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(ref.watch(secur
 final deviceIdentityProvider = FutureProvider<DeviceIdentity>((ref) => DeviceIdentity.load());
 
 final sessionProvider = NotifierProvider<SessionController, SessionState>(SessionController.new);
+
+/// Uygulama sürümü: `1.2.3 (45)`. Okunamazsa boş.
+final appVersionProvider = FutureProvider<String>((ref) async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    final build = info.buildNumber.trim();
+    return build.isEmpty || build == info.version ? info.version : '${info.version} ($build)';
+  } catch (_) {
+    return '';
+  }
+});
 
 /// main() içinde override edilir.
 final sharedPreferencesProvider = Provider<SharedPreferences>(

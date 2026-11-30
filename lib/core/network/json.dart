@@ -23,6 +23,7 @@ List<dynamic> unwrapList(Object? body, {List<String> keys = const []}) {
   if (body is Map) {
     final data = body['data'];
     if (data is List) return data;
+    if (data is Map && data['data'] is List) return data['data'] as List;
     for (final k in keys) {
       final v = body[k];
       if (v is List) return v;

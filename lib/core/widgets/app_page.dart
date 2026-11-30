@@ -154,7 +154,8 @@ class _Header extends StatelessWidget {
                       if (canPop)
                         IconButton(
                           tooltip: 'Geri',
-                          onPressed: () => context.pop(),
+                          // maybePop: sayfadaki PopScope (kaydedilmemiş değişiklik uyarısı) devreye girer.
+                          onPressed: () => Navigator.of(context).maybePop(),
                           icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                         )
                       else

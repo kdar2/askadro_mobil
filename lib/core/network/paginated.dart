@@ -26,7 +26,10 @@ class Paginated<T> {
     final data = root['data'];
     final list = unwrapList(body, keys: listKeys);
     final meta = asMap(root['pagination'] ?? root['meta'] ?? (data is Map ? (data['pagination'] ?? data['meta']) : null));
-    final source = meta.isNotEmpty ? meta : root;
+    // Laravel paginator bazen `data` içinde gelir: {data: {current_page, data: [...], last_page}}
+    final source = meta.isNotEmpty
+        ? meta
+        : (data is Map && data.containsKey('current_page') ? asMap(data) : root);
     final items = asMapList(list).map(itemFromJson).toList();
     final current = asInt(source['current_page'], 1);
     final last = asInt(source['last_page'], current);

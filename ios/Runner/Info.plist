@@ -4,9 +4,20 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>mailto</string>
+		<string>https</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>QR kodu okutarak işe giriş/çıkış yapmak ve belge fotoğrafı çekmek için kamera erişimi gerekir.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>İşe giriş/çıkışta iş yerinde olduğunuzu doğrulamak için konumunuz kullanılır.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Belge ve profil fotoğrafı yüklemek için galeri erişimi gerekir.</string>
 	<key>CFBundleDisplayName</key>
-	<string>Vardiya App</string>
-	<key>CFBundleExecutable</key>
+	<string>Vardiya</string>	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>

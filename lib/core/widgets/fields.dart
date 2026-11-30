@@ -176,6 +176,8 @@ class AppSelectField<T> extends StatelessWidget {
     this.icon,
     this.required = false,
     this.enabled = true,
+    this.locked,
+    this.emptyHint = 'Seçenek yok',
     this.validator,
     this.errorText,
   });
@@ -187,8 +189,20 @@ class AppSelectField<T> extends StatelessWidget {
   final String hint;
   final IconData? icon;
   final bool required;
+
+  /// false ise alan tıklanamaz.
   final bool enabled;
+
+  /// Kilit ikonu ("düzenleme yetkiniz yok") gösterilsin mi.
+  /// Verilmezse `!enabled` kullanılır. Yetki dışı bir nedenle devre dışıysa
+  /// (ör. "önce il seçin") `locked: false` verin.
+  final bool? locked;
+
+  /// Liste boşken gösterilecek ipucu (ör. "Önce il seçin", "Yükleniyor…").
+  final String emptyHint;
   final String? Function(T?)? validator;
+
+  /// Sunucu (422) hatası. Doğrulayıcı hatasının önüne geçer.
   final String? errorText;
 
   @override
@@ -198,17 +212,20 @@ class AppSelectField<T> extends StatelessWidget {
     return FieldLabel(
       label: label,
       required: required,
-      locked: !enabled,
+      locked: locked ?? !enabled,
       child: DropdownButtonFormField<T>(
+        // Değer dışarıdan değişince (ör. il değişip ilçe sıfırlanınca) alanın
+        // yeniden kurulması için.
+        key: ValueKey<Object?>(has ? value : null),
         initialValue: has ? value : null,
         isExpanded: true,
         validator: validator ?? (required ? (v) => v == null ? '$label seçiniz' : null : null),
+        forceErrorText: errorText,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         onChanged: canUse ? onChanged : null,
         borderRadius: BorderRadius.circular(AppRadius.md),
         decoration: InputDecoration(
-          hintText: options.isEmpty && enabled ? 'Seçenek yok' : hint,
-          errorText: errorText,
+          hintText: options.isEmpty ? emptyHint : hint,
           prefixIcon: icon == null ? null : Icon(icon, size: 20),
         ),
         items: [

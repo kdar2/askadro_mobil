@@ -20,4 +20,5 @@ abstract final class AppConfig {
   static const supportPhone = String.fromEnvironment('SUPPORT_PHONE', defaultValue: '');
   static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL', defaultValue: '');
   static const supportWhatsapp = String.fromEnvironment('SUPPORT_WHATSAPP', defaultValue: '');
+  static const companyWebsite = String.fromEnvironment('COMPANY_WEBSITE', defaultValue: '');
 }
