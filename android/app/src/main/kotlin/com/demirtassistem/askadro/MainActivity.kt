@@ -1,4 +1,4 @@
-package com.vardiya.vardiya_app
+package com.demirtassistem.askadro
 
 import io.flutter.embedding.android.FlutterActivity
 
