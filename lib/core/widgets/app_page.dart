@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../layout/app_shell.dart';
+import '../router/app_routes.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'responsive.dart';
@@ -56,6 +58,21 @@ class AppPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final canPop = showBack ?? GoRouter.of(context).canPop();
     final top = MediaQuery.paddingOf(context).top;
+    // Kabuk içinde (telefon) üst düzey sayfalarda: bildirim + en sağda menü.
+    final shell = context.isWide ? null : ShellScope.maybeOf(context);
+    final headerActions = [
+      ...actions,
+      if (shell != null && !canPop) ...[
+        if (shell.showBell)
+          HeaderIconButton(
+            icon: Icons.notifications_none_rounded,
+            tooltip: 'Bildirimler',
+            badge: shell.unread,
+            onPressed: () => context.go(AppRoutes.notifications),
+          ),
+        HeaderIconButton(icon: Icons.menu_rounded, tooltip: 'Menü', onPressed: shell.openMenu),
+      ],
+    ];
 
     Widget scroll = CustomScrollView(
       controller: scrollController,
@@ -65,7 +82,7 @@ class AppPage extends StatelessWidget {
           child: _Header(
             title: title,
             subtitle: subtitle,
-            actions: actions,
+            actions: headerActions,
             header: header,
             canPop: canPop,
             topInset: top,
@@ -87,7 +104,8 @@ class AppPage extends StatelessWidget {
               ),
             ),
           ),
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+        // Yüzen alt menünün altında içerik kalmasın.
+        SliverToBoxAdapter(child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
       ],
     );
 

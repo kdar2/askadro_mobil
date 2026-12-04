@@ -25,12 +25,13 @@ class NavItem {
 
 const _approvedPrimary = [
   NavItem(AppRoutes.dashboard, 'Ana Sayfa', Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
-  NavItem(AppRoutes.qr, 'Giriş/Çıkış', Icons.qr_code_scanner_rounded, Icons.qr_code_scanner_rounded),
-  NavItem(AppRoutes.notifications, 'Bildirimler', Icons.notifications_none_rounded, Icons.notifications_rounded, badge: true),
   NavItem(AppRoutes.profile, 'Profil', Icons.person_outline_rounded, Icons.person_rounded),
 ];
 
+const _qrItem = NavItem(AppRoutes.qr, 'Giriş/Çıkış', Icons.qr_code_scanner_rounded, Icons.qr_code_scanner_rounded);
+
 const _approvedSecondary = [
+  NavItem(AppRoutes.notifications, 'Bildirimler', Icons.notifications_none_rounded, Icons.notifications_rounded, badge: true),
   NavItem(AppRoutes.finance, 'Kazançlarım', Icons.insights_outlined, Icons.insights_rounded),
   NavItem(AppRoutes.advance, 'Avans', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
   NavItem(AppRoutes.documents, 'Belgelerim', Icons.folder_outlined, Icons.folder_rounded),
@@ -61,7 +62,8 @@ const _guestSecondary = [
 /// Uygulama kabuğu.
 ///
 /// - Geniş ekran (web/tablet): solda kalıcı yan menü.
-/// - Telefon: altta gezinme çubuğu; onaylı kullanıcıda ek öğeler "Menü"de.
+/// - Telefon: sayfadan ayrık, yuvarlak köşeli alt menü; onaylı çalışanda ortada yuvarlak
+///   Giriş/Çıkış (QR) düğmesi. Diğer öğeler sağ üstteki menü düğmesinde (bildirimlerin sağı).
 /// - Onaysız kullanıcıda altta profil tamamlama bandı.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.location, required this.child});
@@ -85,7 +87,11 @@ class AppShell extends ConsumerWidget {
         body: Row(
           children: [
             _Sidebar(
-              items: [...primary, ...secondary.where((s) => !primary.any((p) => p.path == s.path))],
+              items: [
+                ...primary,
+                if (session.isApproved) _qrItem,
+                ...secondary.where((s) => !primary.any((p) => p.path == s.path)),
+              ],
               location: location,
               unread: unread,
               session: session,
@@ -98,29 +104,29 @@ class AppShell extends ConsumerWidget {
       );
     }
 
-    final index = _indexOf(primary, location);
-    return Scaffold(
-      body: Column(children: [Expanded(child: child), banner]),
-      drawer: _MenuDrawer(items: secondary, location: location, unread: unread, session: session),
-      bottomNavigationBar: Builder(
-        builder: (ctx) => NavigationBar(
-          selectedIndex: index < 0 ? primary.length : index,
-          height: 68,
-          onDestinationSelected: (i) {
-            if (i == primary.length) {
-              Scaffold.of(ctx).openDrawer();
-            } else {
-              context.go(primary[i].path);
-            }
-          },
-          destinations: [
-            for (final it in primary)
-              NavigationDestination(
-                icon: _badged(Icon(it.icon), it.badge ? unread : 0),
-                selectedIcon: _badged(Icon(it.activeIcon), it.badge ? unread : 0),
-                label: it.label,
+    final scaffoldKey = _shellScaffoldKey;
+    // Alt sayfalarda (ör. /jobs/12, /profile/personal) alt menü gizlenir: sayfanın kendi alt çubuğu ve geri akışı öne çıkar.
+    final isTopLevel = location.split('/').where((s) => s.isNotEmpty).length <= 1;
+    return ShellScope(
+      openMenu: () => scaffoldKey.currentState?.openEndDrawer(),
+      unread: unread,
+      showBell: session.isAuthenticated && !location.startsWith(AppRoutes.notifications),
+      child: Scaffold(
+        key: scaffoldKey,
+        extendBody: true,
+        body: child,
+        endDrawer: _MenuDrawer(items: secondary, location: location, unread: unread, session: session),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            banner,
+            if (isTopLevel)
+              _FloatingNavBar(
+                items: primary.where((p) => p.path != AppRoutes.qr).toList(),
+                location: location,
+                unread: unread,
+                showQr: session.isApproved,
               ),
-            const NavigationDestination(icon: Icon(Icons.menu_rounded), label: 'Menü'),
           ],
         ),
       ),
@@ -360,6 +366,162 @@ class _AccountTile extends StatelessWidget {
         tooltip: 'Çıkış Yap',
         icon: const Icon(Icons.logout_rounded, color: AppColors.error),
         onPressed: onLogout,
+      ),
+    );
+  }
+}
+
+final _shellScaffoldKey = GlobalKey<ScaffoldState>();
+
+/// Kabuk içindeki sayfaların başlığına bildirim + menü düğmelerini taşır (bkz. AppPage).
+class ShellScope extends InheritedWidget {
+  const ShellScope({super.key, required this.openMenu, required this.unread, required this.showBell, required super.child});
+  final VoidCallback openMenu;
+  final int unread;
+  final bool showBell;
+
+  static ShellScope? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ShellScope>();
+
+  @override
+  bool updateShouldNotify(ShellScope old) => old.unread != unread || old.showBell != showBell;
+}
+
+/// Sayfanın üstünde yüzen, kenarlardan ayrık alt menü. Ortada yuvarlak Giriş/Çıkış düğmesi.
+class _FloatingNavBar extends StatelessWidget {
+  const _FloatingNavBar({required this.items, required this.location, required this.unread, required this.showQr});
+  final List<NavItem> items;
+  final String location;
+  final int unread;
+  final bool showQr;
+
+  static const _barHeight = 64.0;
+  static const _qrSize = 64.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final selected = AppShell._indexOf(items, location);
+    final half = showQr ? (items.length / 2).ceil() : items.length;
+
+    Widget tab(int i) => Expanded(child: _NavBarTab(item: items[i], selected: i == selected, badge: items[i].badge ? unread : 0));
+
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: SizedBox(
+          height: _barHeight + (showQr ? 14 : 0),
+          child: Stack(
+            alignment: Alignment.bottomCenter,
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                height: _barHeight,
+                decoration: BoxDecoration(
+                  color: p.card,
+                  borderRadius: BorderRadius.circular(AppRadius.xxl),
+                  border: Border.all(color: p.border),
+                  boxShadow: [
+                    BoxShadow(color: AppColors.primaryDark.withValues(alpha: 0.10), blurRadius: 24, offset: const Offset(0, 8)),
+                    BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 4, offset: const Offset(0, 1)),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < half; i++) tab(i),
+                    if (showQr) const SizedBox(width: _qrSize + 16),
+                    for (var i = half; i < items.length; i++) tab(i),
+                  ],
+                ),
+              ),
+              if (showQr)
+                Positioned(
+                  top: 0,
+                  child: _QrButton(size: _qrSize, onTap: () => context.push(AppRoutes.qr)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavBarTab extends StatelessWidget {
+  const _NavBarTab({required this.item, required this.selected, required this.badge});
+  final NavItem item;
+  final bool selected;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = selected ? Theme.of(context).colorScheme.primary : context.palette.textMuted;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: InkResponse(
+        onTap: () => context.go(item.path),
+        radius: 36,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AppShell._badged(Icon(selected ? item.activeIcon : item.icon, color: c, size: 24), badge),
+            const SizedBox(height: 3),
+            Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: c),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QrButton extends StatefulWidget {
+  const _QrButton({required this.size, required this.onTap});
+  final double size;
+  final VoidCallback onTap;
+
+  @override
+  State<_QrButton> createState() => _QrButtonState();
+}
+
+class _QrButtonState extends State<_QrButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Giriş/Çıkış',
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _down ? 0.94 : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: Container(
+            width: widget.size,
+            height: widget.size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppColors.brandGradient,
+              border: Border.all(color: context.palette.card, width: 4),
+              boxShadow: [
+                BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 6)),
+              ],
+            ),
+            child: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white, size: 28),
+          ),
+        ),
       ),
     );
   }

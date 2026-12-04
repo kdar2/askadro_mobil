@@ -35,13 +35,13 @@ void main() {
   testWidgets('telefon: misafir İş İlanları sekmesine düşer', (tester) async {
     await _pumpApp(tester, const Size(390, 844));
     expect(find.text('İş İlanları'), findsWidgets);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byTooltip('Menü'), findsOneWidget); // sağ üstte menü
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('geniş ekran: yan menü görünür', (tester) async {
     await _pumpApp(tester, const Size(1440, 900));
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byTooltip('Menü'), findsNothing);
     expect(find.text('Giriş Yap'), findsWidgets);
     expect(tester.takeException(), isNull);
   });

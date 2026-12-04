@@ -24,7 +24,7 @@ enum AttendanceDirection {
 /// Desteklenen biçimler:
 /// - Yönetim paneli: `{"type":"office_checkin","office_id":N,"token":"<64 karakter>"}`
 /// - Eski: `{"office_id": N}`
-/// - Düz pozitif tam sayı (QR altındaki ofis kodu, elle girişte de kullanılır).
+/// - Düz pozitif tam sayı (QR altındaki ofis kodu).
 ///
 /// `office_id` string olarak gelse de kabul edilir (eski uygulama reddediyordu).
 class QrPayload {

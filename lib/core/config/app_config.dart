@@ -2,9 +2,9 @@
 ///
 /// Örnek: `flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8007`
 abstract final class AppConfig {
-  /// Uygulamanın görünen adı. Marka netleşince burayı değiştirin.
-  static const appName = String.fromEnvironment('APP_NAME', defaultValue: 'Vardiya');
-  static const appTagline = 'İş fırsatları ve vardiyalarınız tek yerde';
+  /// Uygulamanın görünen adı (marka: AsKadro).
+  static const appName = String.fromEnvironment('APP_NAME', defaultValue: 'AsKadro');
+  static const appTagline = 'Vardiyan, iş fırsatların ve kazancın tek yerde';
 
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',

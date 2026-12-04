@@ -192,9 +192,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(top: 16, bottom: 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
+            // Üstteki kartla aynı genişlikte, iki eşit yarı.
+            child: SizedBox(
+              width: double.infinity,
               child: SegmentedButton<bool>(
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity(vertical: 1),
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                ),
                 showSelectedIcon: false,
                 segments: [
                   const ButtonSegment(value: false, label: Text('Tümü'), icon: Icon(Icons.inbox_rounded)),

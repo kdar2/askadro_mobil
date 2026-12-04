@@ -1,4 +1,4 @@
-# Vardiya: işçi uygulaması (Flutter, Android + iOS + web)
+# AsKadro: işçi uygulaması (Flutter, Android + iOS + web)
 
 Eski "Plus Vardiya" uygulamasının mantığıyla, yeni bir paletle (petrol yeşili `#0F766E` + amber `#F59E0B`) yeniden yazıldı.
 Tek kod tabanı: telefonda alt menülü mobil uygulama, geniş ekranda (≥1000 px) yan menülü web paneli.

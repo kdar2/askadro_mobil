@@ -1,6 +1,6 @@
 {
-    "name": "Vardiya",
-    "short_name": "Vardiya",
+    "name": "AsKadro: Vardiya ve İş Takibi",
+    "short_name": "AsKadro",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0F766E",

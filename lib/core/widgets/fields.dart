@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -164,7 +165,7 @@ class Option<T> {
   int get hashCode => value.hashCode;
 }
 
-/// Açılır seçim alanı (web ve mobilde aynı). Liste boşsa devre dışı.
+/// Seçim alanı: dokununca iOS tarzı (Cupertino) tekerlek açılır. Liste boşsa devre dışı.
 class AppSelectField<T> extends StatelessWidget {
   const AppSelectField({
     super.key,
@@ -213,28 +214,185 @@ class AppSelectField<T> extends StatelessWidget {
       label: label,
       required: required,
       locked: locked ?? !enabled,
-      child: DropdownButtonFormField<T>(
+      child: FormField<T>(
         // Değer dışarıdan değişince (ör. il değişip ilçe sıfırlanınca) alanın
         // yeniden kurulması için.
         key: ValueKey<Object?>(has ? value : null),
         initialValue: has ? value : null,
-        isExpanded: true,
         validator: validator ?? (required ? (v) => v == null ? '$label seçiniz' : null : null),
-        forceErrorText: errorText,
         autovalidateMode: AutovalidateMode.onUserInteraction,
-        onChanged: canUse ? onChanged : null,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        decoration: InputDecoration(
-          hintText: options.isEmpty ? emptyHint : hint,
-          prefixIcon: icon == null ? null : Icon(icon, size: 20),
-        ),
-        items: [
-          for (final o in options)
-            DropdownMenuItem<T>(value: o.value, child: Text(o.label, overflow: TextOverflow.ellipsis)),
-        ],
+        builder: (state) {
+          final selected = has ? options.firstWhere((o) => o.value == value) : null;
+          return InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            onTap: !canUse
+                ? null
+                : () async {
+                    FocusScope.of(context).unfocus();
+                    final start = has ? options.indexWhere((o) => o.value == value) : 0;
+                    final picked = await showCupertinoOptionPicker<T>(
+                      context,
+                      title: label,
+                      options: options,
+                      initialIndex: start < 0 ? 0 : start,
+                    );
+                    if (picked != null) {
+                      onChanged(picked.value);
+                      state.didChange(picked.value);
+                    }
+                  },
+            child: InputDecorator(
+              isEmpty: selected == null,
+              decoration: InputDecoration(
+                enabled: canUse,
+                hintText: options.isEmpty ? emptyHint : hint,
+                errorText: errorText ?? state.errorText,
+                prefixIcon: icon == null ? null : Icon(icon, size: 20),
+                suffixIcon: const Icon(Icons.expand_more_rounded),
+              ),
+              child: selected == null ? null : Text(selected.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          );
+        },
       ),
     );
   }
+}
+
+/// iOS tarzı alt pencere: üstte "Vazgeç / başlık / Tamam", altında tekerlek.
+Future<bool> _showCupertinoSheet(
+  BuildContext context, {
+  required String title,
+  required Widget picker,
+}) async {
+  final ok = await showCupertinoModalPopup<bool>(
+    context: context,
+    builder: (ctx) {
+      final p = ctx.palette;
+      final primary = Theme.of(ctx).colorScheme.primary;
+      // Material: Cupertino popup'ta metin stili yoksa yazıların altında sarı çift çizgi çıkar.
+      return Material(
+        color: p.sheet,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 52,
+                child: Row(
+                  children: [
+                    CupertinoButton(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      onPressed: () => Navigator.of(ctx).pop(false),
+                      child: Text('Vazgeç', style: TextStyle(color: p.textMuted, fontSize: 16)),
+                    ),
+                    Expanded(
+                      child: Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: p.text),
+                      ),
+                    ),
+                    CupertinoButton(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                      child: Text('Tamam', style: TextStyle(color: primary, fontSize: 16, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+              ),
+              Divider(height: 1, color: p.border),
+              SizedBox(
+                height: 230,
+                child: CupertinoTheme(
+                  data: CupertinoThemeData(
+                    brightness: Theme.of(ctx).brightness,
+                    primaryColor: primary,
+                    textTheme: CupertinoTextThemeData(
+                      pickerTextStyle: TextStyle(fontSize: 20, color: p.text),
+                      dateTimePickerTextStyle: TextStyle(fontSize: 20, color: p.text),
+                    ),
+                  ),
+                  child: picker,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  return ok ?? false;
+}
+
+/// Seçenek listesi için Cupertino tekerlek seçici. Vazgeçilirse null.
+Future<Option<T>?> showCupertinoOptionPicker<T>(
+  BuildContext context, {
+  required String title,
+  required List<Option<T>> options,
+  int initialIndex = 0,
+}) async {
+  if (options.isEmpty) return null;
+  var index = initialIndex.clamp(0, options.length - 1);
+  final ok = await _showCupertinoSheet(
+    context,
+    title: title,
+    picker: CupertinoPicker(
+      scrollController: FixedExtentScrollController(initialItem: index),
+      itemExtent: 40,
+      squeeze: 1.1,
+      useMagnifier: true,
+      magnification: 1.05,
+      onSelectedItemChanged: (i) {
+        index = i;
+        HapticFeedback.selectionClick();
+      },
+      children: [
+        for (final o in options)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(o.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+      ],
+    ),
+  );
+  return ok ? options[index] : null;
+}
+
+/// Cupertino tarih tekerleği. Vazgeçilirse null.
+Future<DateTime?> showCupertinoDatePickerSheet(
+  BuildContext context, {
+  required String title,
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+}) async {
+  DateTime clampDay(DateTime d) => DateTime(d.year, d.month, d.day);
+  final min = clampDay(firstDate);
+  final max = clampDay(lastDate);
+  var picked = clampDay(initialDate);
+  if (picked.isBefore(min)) picked = min;
+  if (picked.isAfter(max)) picked = max;
+  final ok = await _showCupertinoSheet(
+    context,
+    title: title,
+    picker: CupertinoDatePicker(
+      mode: CupertinoDatePickerMode.date,
+      dateOrder: DatePickerDateOrder.dmy,
+      initialDateTime: picked,
+      minimumDate: min,
+      maximumDate: max,
+      onDateTimeChanged: (d) => picked = d,
+    ),
+  );
+  return ok ? picked : null;
 }
 
 /// Tarih seçim alanı (gösterim `GG.AA.YYYY`).
@@ -278,12 +436,13 @@ class AppDateField extends StatelessWidget {
           onTap: !enabled
               ? null
               : () async {
-                  final picked = await showDatePicker(
-                    context: context,
+                  FocusScope.of(context).unfocus();
+                  final picked = await showCupertinoDatePickerSheet(
+                    context,
+                    title: label,
                     initialDate: value ?? initialDate ?? lastDate,
                     firstDate: firstDate,
                     lastDate: lastDate,
-                    locale: const Locale('tr', 'TR'),
                   );
                   if (picked != null) {
                     onChanged(picked);

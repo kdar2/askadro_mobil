@@ -52,12 +52,13 @@ class DashboardScreen extends ConsumerWidget {
       onRefresh: () => _refresh(ref),
       actions: [
         if (context.isWide) HeaderIconButton(icon: Icons.refresh_rounded, tooltip: 'Yenile', onPressed: () => _refresh(ref)),
-        HeaderIconButton(
-          icon: Icons.notifications_none_rounded,
-          tooltip: 'Bildirimler',
-          badge: unread,
-          onPressed: () => context.go(AppRoutes.notifications),
-        ),
+        if (context.isWide)
+          HeaderIconButton(
+            icon: Icons.notifications_none_rounded,
+            tooltip: 'Bildirimler',
+            badge: unread,
+            onPressed: () => context.go(AppRoutes.notifications),
+          ),
       ],
       children: [
         if (async.isLoading && async.hasValue)

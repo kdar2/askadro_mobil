@@ -7,14 +7,10 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../data/attendance_models.dart';
 
-enum _InputMode { camera, manual }
-
-/// Kamera ile QR okuma veya kodu elle girme paneli.
+/// Kamera ile QR okuma paneli (yalnızca QR; elle kod girişi yok).
 ///
-/// [onCode] ham metinle (QR içeriği veya elle girilen kod) bir kez çağrılır;
-/// panel ağaçtan kalkınca kamera durur.
+/// [onCode] QR içeriğiyle bir kez çağrılır; panel ağaçtan kalkınca kamera durur.
 class QrScannerPanel extends StatefulWidget {
   const QrScannerPanel({super.key, required this.onCode, this.accent = AppColors.primary});
 
@@ -28,48 +24,27 @@ class QrScannerPanel extends StatefulWidget {
 }
 
 class _QrScannerPanelState extends State<QrScannerPanel> {
-  _InputMode _mode = _InputMode.camera;
   int _cameraKey = 0;
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SegmentedButton<_InputMode>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: _InputMode.camera, icon: Icon(Icons.qr_code_scanner_rounded), label: Text('QR Okut')),
-              ButtonSegment(value: _InputMode.manual, icon: Icon(Icons.keyboard_rounded), label: Text('Kodu Gir')),
-            ],
-            selected: {_mode},
-            onSelectionChanged: (s) => setState(() => _mode = s.first),
-          ),
-          const SizedBox(height: 16),
-          if (_mode == _InputMode.camera)
-            _CameraView(
-              key: ValueKey(_cameraKey),
-              accent: widget.accent,
-              onCode: widget.onCode,
-              onManual: () => setState(() => _mode = _InputMode.manual),
-              onRetry: () => setState(() => _cameraKey++),
-            )
-          else
-            _ManualEntry(onCode: widget.onCode),
-        ],
+      child: _CameraView(
+        key: ValueKey(_cameraKey),
+        accent: widget.accent,
+        onCode: widget.onCode,
+        onRetry: () => setState(() => _cameraKey++),
       ),
     );
   }
 }
 
 class _CameraView extends StatefulWidget {
-  const _CameraView({super.key, required this.accent, required this.onCode, required this.onManual, required this.onRetry});
+  const _CameraView({super.key, required this.accent, required this.onCode, required this.onRetry});
 
   final Color accent;
   final ValueChanged<String> onCode;
-  final VoidCallback onManual;
   final VoidCallback onRetry;
 
   @override
@@ -120,11 +95,7 @@ class _CameraViewState extends State<_CameraView> {
                     controller: _controller,
                     onDetect: _onDetect,
                     placeholderBuilder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)),
-                    errorBuilder: (ctx, error) => _CameraError(
-                      error: error,
-                      onManual: widget.onManual,
-                      onRetry: widget.onRetry,
-                    ),
+                    errorBuilder: (ctx, error) => _CameraError(error: error, onRetry: widget.onRetry),
                     overlayBuilder: (ctx, constraints) => _ScanOverlay(accent: widget.accent, controller: _controller),
                   ),
                 ),
@@ -241,20 +212,19 @@ class _CornerPainter extends CustomPainter {
 }
 
 class _CameraError extends StatelessWidget {
-  const _CameraError({required this.error, required this.onManual, required this.onRetry});
+  const _CameraError({required this.error, required this.onRetry});
   final MobileScannerException error;
-  final VoidCallback onManual;
   final VoidCallback onRetry;
 
   String get _message => switch (error.errorCode) {
         MobileScannerErrorCode.permissionDenied => kIsWeb
-            ? 'Tarayıcı kamera iznini engelledi. Adres çubuğundan bu site için kameraya izin verin veya kodu elle girin.'
-            : 'Kamera izni verilmedi. Cihaz ayarlarından kamera izni verin veya kodu elle girin.',
+            ? 'Tarayıcı kamera iznini engelledi. Adres çubuğundan bu site için kameraya izin verip tekrar deneyin.'
+            : 'Kamera izni verilmedi. Giriş/çıkış için Ayarlar > AsKadro > Kamera iznini açıp tekrar deneyin.',
         MobileScannerErrorCode.unsupported =>
-          'Bu cihazda kamera kullanılamıyor. QR kodun altındaki ofis kodunu elle girebilirsiniz.',
+          'Bu cihazda kamera kullanılamıyor. Giriş/çıkış için kameralı bir telefon kullanın.',
         _ => kIsWeb
-            ? 'Kamera başlatılamadı. Kamera yalnızca güvenli (HTTPS) bağlantıda çalışır; kodu elle de girebilirsiniz.'
-            : 'Kamera başlatılamadı. Tekrar deneyin veya kodu elle girin.',
+            ? 'Kamera başlatılamadı. Kamera yalnızca güvenli (HTTPS) bağlantıda çalışır.'
+            : 'Kamera başlatılamadı. Lütfen tekrar deneyin.',
       };
 
   @override
@@ -273,77 +243,11 @@ class _CameraError extends StatelessWidget {
               const SizedBox(height: 6),
               Text(_message, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: context.palette.textMuted)),
               const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: [
-                  PrimaryButton(label: 'Kodu Elle Gir', icon: Icons.keyboard_rounded, onPressed: onManual, expanded: false),
-                  SecondaryButton(label: 'Tekrar Dene', icon: Icons.refresh_rounded, onPressed: onRetry, expanded: false),
-                ],
-              ),
+              PrimaryButton(label: 'Tekrar Dene', icon: Icons.refresh_rounded, onPressed: onRetry, expanded: false),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ManualEntry extends StatefulWidget {
-  const _ManualEntry({required this.onCode});
-  final ValueChanged<String> onCode;
-
-  @override
-  State<_ManualEntry> createState() => _ManualEntryState();
-}
-
-class _ManualEntryState extends State<_ManualEntry> {
-  final _ctrl = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final text = _ctrl.text.trim();
-    if (QrPayload.parse(text) == null) {
-      setState(() => _error = text.isEmpty ? 'Ofis kodunu girin.' : 'Geçerli bir ofis kodu girin (yalnızca rakam).');
-      return;
-    }
-    setState(() => _error = null);
-    FocusScope.of(context).unfocus();
-    widget.onCode(text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const InfoBanner(
-          icon: Icons.pin_outlined,
-          message: 'Kamera kullanamıyorsanız iş yerindeki QR kodun altında yazan ofis kodunu girin.',
-        ),
-        const SizedBox(height: 16),
-        AppTextField(
-          label: 'Ofis kodu',
-          controller: _ctrl,
-          hint: 'Örn. 34',
-          icon: Icons.business_rounded,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          errorText: _error,
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
-          onSubmitted: (_) => _submit(),
-        ),
-        PrimaryButton(label: 'Devam Et', icon: Icons.arrow_forward_rounded, onPressed: _submit),
-      ],
     );
   }
 }

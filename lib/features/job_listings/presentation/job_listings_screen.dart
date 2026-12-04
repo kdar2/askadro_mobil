@@ -108,7 +108,8 @@ class _JobListingsScreenState extends ConsumerState<JobListingsScreen> {
       onRefresh: _refresh,
       actions: [
         if (context.isWide) HeaderIconButton(icon: Icons.refresh_rounded, tooltip: 'Yenile', onPressed: _refresh),
-        if (session.isAuthenticated)
+        // Telefonda zil + menü AppPage tarafından eklenir.
+        if (session.isAuthenticated && context.isWide)
           HeaderIconButton(
             icon: Icons.notifications_none_rounded,
             tooltip: 'Bildirimler',

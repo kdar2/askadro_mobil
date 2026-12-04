@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,17 @@ class SessionController extends Notifier<SessionState> {
   Future<void> _restore() async {
     final token = await ref.read(secureStoreProvider).readToken();
     if (token == null || token.isEmpty) {
+      // Yalnız debug: --dart-define=DEV_EMAIL/DEV_PASSWORD ile otomatik giriş (ekran testleri için).
+      const devEmail = String.fromEnvironment('DEV_EMAIL');
+      const devPassword = String.fromEnvironment('DEV_PASSWORD');
+      if (kDebugMode && devEmail.isNotEmpty && devPassword.isNotEmpty) {
+        try {
+          await login(devEmail, devPassword);
+          return;
+        } catch (e) {
+          debugPrint('[dev-login] failed: $e');
+        }
+      }
       state = SessionState.guest;
       return;
     }
