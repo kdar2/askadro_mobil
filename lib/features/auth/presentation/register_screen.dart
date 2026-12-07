@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:vardiya_app/core/config/app_config.dart';
 import 'package:vardiya_app/core/network/api_exception.dart';
 import 'package:vardiya_app/core/providers.dart';
 import 'package:vardiya_app/core/router/app_routes.dart';
@@ -111,13 +113,38 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // YER TUTUCU: gerçek KVKK aydınlatma metni ürün sahibinden alınmalı.
             Text(
-              'Kişisel verileriniz; işe alım, vardiya planlaması, puantaj ve ödeme süreçlerinin yürütülmesi '
-              'amacıyla, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında işlenmektedir.\n\n'
-              'Bu metnin tam hali yakında burada yer alacaktır. Sorularınız için Yardım & Destek '
-              'bölümünden bize ulaşabilirsiniz.',
+              '6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) uyarınca veri sorumlusu '
+              '${AppConfig.dataController} olarak sizi bilgilendiririz.\n\n'
+              'İşlenen veriler: kimlik (ad, soyad, T.C. kimlik no, doğum bilgileri), iletişim (e-posta, '
+              'telefon, adres), finans (banka, IBAN, kazanç ve avans kayıtları), çalışma kayıtları '
+              '(başvurular, vardiyalar, giriş-çıkış saatleri), yüklediğiniz belgeler, cihaz bilgileri ve '
+              'yalnızca QR ile giriş-çıkış anında alınan konum. Sağlık raporu ve adli sicil kaydı gibi '
+              'özel nitelikli veriler yalnızca istihdam süreci ve yasal yükümlülükler için işlenir.\n\n'
+              'Amaçlar: hesabınızın oluşturulması ve güvenliği, işe alım, vardiya planlaması, puantaj, '
+              'ücret ve avans ödemeleri, SGK bildirimleri gibi yasal yükümlülüklerin yerine getirilmesi '
+              've destek taleplerinin yanıtlanması.\n\n'
+              'Hukuki sebepler: sözleşmenin kurulması ve ifası, hukuki yükümlülük, meşru menfaat ve '
+              'gerekli hâllerde açık rıza (KVKK m. 5 ve 6).\n\n'
+              'Aktarım: verileriniz satılmaz ve reklam amacıyla kullanılmaz; yalnızca atandığınız iş '
+              'yerine, ödemeler için bankalara, yetkili kamu kurumlarına (ör. SGK) ve barındırma '
+              'hizmeti sağlayıcılarımıza gerektiği ölçüde aktarılır.\n\n'
+              'Haklarınız (KVKK m. 11): verilerinize erişme, düzeltilmesini veya silinmesini isteme, '
+              'itiraz etme ve diğer haklarınız için ${AppConfig.supportEmail} adresine yazabilirsiniz. '
+              'Hesabınızı Ayarlar > Hesabı Sil adımından da silebilirsiniz.',
               style: TextStyle(height: 1.5, color: ctx.palette.text),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.parse(AppConfig.privacyPolicyUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                label: const Text('Gizlilik politikasının tamamı'),
+              ),
             ),
             const SizedBox(height: 20),
             PrimaryButton(

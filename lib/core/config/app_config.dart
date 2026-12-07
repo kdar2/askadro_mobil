@@ -18,7 +18,11 @@ abstract final class AppConfig {
 
   // Destek iletişim bilgileri: gerçek değerler ürün sahibinden alınmalı.
   static const supportPhone = String.fromEnvironment('SUPPORT_PHONE', defaultValue: '');
-  static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL', defaultValue: '');
+  static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL', defaultValue: 'demirtassistem@gmail.com');
   static const supportWhatsapp = String.fromEnvironment('SUPPORT_WHATSAPP', defaultValue: '');
+  /// Veri sorumlusu ve gizlilik politikası (Play Console'daki URL ile aynı).
+  static const dataController = 'Demirtaş Sistem';
+  static const privacyPolicyUrl = 'https://kdar2.github.io/askadro-gizlilik/';
+
   static const companyWebsite = String.fromEnvironment('COMPANY_WEBSITE', defaultValue: '');
 }
